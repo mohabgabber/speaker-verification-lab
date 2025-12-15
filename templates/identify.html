@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Voice Identification{% endblock title %}
+
+{% block content %}
+<div class="card-body">
+    <h2 class="card-title">Voice Identification</h2>
+    <div class="form_results"></div>
+    <form enctype="multipart/form-data" method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label for="formFile" class="form-label">Audio Sample</label>
+            <input class="form-control" name="audio_file" type="file" accept="audio/wav" id="formFile">
+            <p class="text-muted">.wav files only. Make sure the sample includes only your voice with as little
+                background noise as possible.</p>
+        </div>
+        <button type="submit" class="btn btn-secondary">Submit</button>
+    </form>
+</div>
+{% endblock content %}

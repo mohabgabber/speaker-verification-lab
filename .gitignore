@@ -1,0 +1,11 @@
+env/
+__pycache__/
+HTML/
+.env
+media/*
+*.log
+db/*
+!db/.gitkeep
+pretrained_models/
+statistics/results/*
+statistics/form.csv

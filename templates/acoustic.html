@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}Acoustic Analysis{% endblock title %}
+
+{% block content %}
+{% if analysis != "" %}
+{{analysis|safe}}
+{% endif %}
+{% endblock content %}

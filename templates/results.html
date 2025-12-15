@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Scan Results{% endblock title %}
+
+{% block content %}
+<div class="card-body">
+    <h5 class="card-title">Sample Cloned!</h5>
+    <p class="card-text">Registered Name: {{name}}</p>
+    <p class="card-text">Similarity: {{similarity}}%</p>
+    <p class="card-text">Human Sample:</p>
+    <p class="card-text"><audio controls src="{{human_sample}}"></audio></p>
+    <p class="card-text">Cloned Sample:</p>
+    <p class="card-text"><audio controls src="{{cloned_sample}}"></audio></p>
+    <p class="card-text">----------------------------------------------------</p>
+    <p class="card-text"><a class="btn btn-primary text-center" href="{% url 'acoustic' id %}">Start Acoustic
+            Analysis</a></p>
+    <p class="card-text">----------------------------------------------------</p>
+    <h5 sclass="card-text">Survey</h5>
+    <form method="post" action="{% url 'results' id %}">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label for="formGroupExampleInput" class="form-label">What do you think about the tool?</label>
+            <input type="text" class="form-control" id="formGroupExampleInput" placeholder="It is very cool..."
+                name="wdyt">
+        </div>
+        <div class="mb-3">
+            <label for="formGroupExampleInput2" class="form-label">What is the accuracy of the detection? (as a
+                percentage)</label>
+            <input type="text" class="form-control" id="formGroupExampleInput2" placeholder="75%" name="accuracy">
+        </div>
+        <div class="mb-3">
+            <label for="formGroupExampleInput2" class="form-label">Is the tool accurate overall?</label>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="is_accurate" id="gridRadios2" value="yes">
+                <label class="form-check-label" for="gridRadios2">
+                    Yes
+                </label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="is_accurate" id="gridRadios3" value="no">
+                <label class="form-check-label" for="gridRadios3">
+                    No
+                </label>
+            </div>
+
+        </div>
+        <button type="submit" class="btn btn-primary">Submit</button>
+    </form>
+</div>
+{% endblock content %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Voice Enrollment{% endblock title %}
+
+{% block content %}
+<div class="card-body">
+    <h2 class="card-title">Voice Enrollment</h2>
+    <div class="form-results"></div>
+    <form hx-post="{% url 'enroll' %}" hx-target=".form-results" hx-swap="innerHTML" hx-trigger="submit"
+        enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label for="exampleFormControlInput1" class="form-label">Name</label>
+            <input type="text" class="form-control" id="exampleFormControlInput1" name="name"
+                placeholder="Michael Jackson...">
+        </div>
+
+        <div class="mb-3">
+            <label for="formFile" class="form-label">Audio Sample</label>
+            <input class="form-control" name="sample" type="file" accept="audio/wav" id="formFile">
+            <p class="text-muted">.wav files only. Make sure the sample includes only your voice with as little
+                background noise as possible.</p>
+        </div>
+        <button type="submit" class="btn btn-secondary">Submit</button>
+    </form>
+</div>
+{% endblock content %}
