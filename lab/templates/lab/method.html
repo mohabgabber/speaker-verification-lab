@@ -1,0 +1,95 @@
+<section id="method" class="method" aria-labelledby="method-heading">
+  <div class="method-intro">
+    <h2 id="method-heading">How the score is calculated</h2>
+    <p>Each recording becomes a frequency profile. The score measures how closely the two profiles align.</p>
+    <dl class="method-specs">
+      <div><dt>Analysis sample rate</dt><dd>16 kHz</dd></div>
+      <div><dt>Mel filter bank</dt><dd>24 bands</dd></div>
+      <div><dt>Clip profile</dt><dd>48 values</dd></div>
+    </dl>
+  </div>
+  <div class="method-layout">
+    <nav class="method-nav" aria-label="Method sections">
+      <a href="#method-prepare">Prepare the audio</a>
+      <a href="#method-features">Extract log-mel features</a>
+      <a href="#method-compare">Compare the profiles</a>
+      <a href="#method-evaluate">Evaluate a threshold</a>
+    </nav>
+    <div class="method-steps">
+      <section id="method-prepare" class="method-card">
+        <h3>Prepare the audio</h3>
+        <p>The lab accepts 16-bit PCM WAV at 8–48 kHz, with one or two channels and limits of 20 seconds and 4 MiB. It divides sample values by 32,768, averages stereo channels to mono, and linearly resamples to 16 kHz when needed.</p>
+        <div class="method-equation">
+          <math display="block" aria-label="Level equals twenty times log base ten of the larger of RMS amplitude and ten to the minus seven">
+            <mi>L</mi><mo>=</mo><mn>20</mn><msub><mi>log</mi><mn>10</mn></msub><mo>(</mo><mi>max</mi><mo>(</mo>
+            <msqrt><mfrac><mrow><munder><mo>∑</mo><mi>n</mi></munder><msubsup><mi>x</mi><mi>n</mi><mn>2</mn></msubsup></mrow><mi>N</mi></mfrac></msqrt>
+            <mo>,</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>7</mn></mrow></msup><mo>)</mo><mo>)</mo>
+          </math>
+        </div>
+        <p><var>x</var><sub>n</sub> is a normalized mono sample and <var>N</var> counts samples before resampling. Either clip is enough to make the result <strong>Inconclusive</strong> if it is shorter than one second, measures below −45 dBFS, or has at least 1% of its original channel samples at or above 0.99 in absolute amplitude.</p>
+      </section>
+
+      <section id="method-features" class="method-card">
+        <h3>Extract log-mel features</h3>
+        <p>The lab takes overlapping 25 ms frames (400 samples) with a 10 ms hop (160 samples). It keeps frames whose RMS reaches the larger of 0.002 and 10% of the clip’s peak frame RMS. This energy gate can also keep loud background sounds.</p>
+        <p>A Hann window tapers each frame before a 512-point real FFT. The squared magnitudes give the power spectrum. Twenty-four triangular filters between 70 and 7,600 Hz combine adjacent bins. Their edges are spaced using the mel scale <var>m</var>(<var>f</var>) = 2595 log<sub>10</sub>(1 + <var>f</var>/700), where <var>f</var> is in hertz.</p>
+        <div class="method-equation">
+          <math display="block" aria-label="Log-mel energy for frame t and band b equals the natural log of one plus two thousand times weighted band power divided by total frame power plus epsilon">
+            <msub><mi>E</mi><mrow><mi>t</mi><mo>,</mo><mi>b</mi></mrow></msub><mo>=</mo><mi>ln</mi><mo>(</mo><mn>1</mn><mo>+</mo><mn>2000</mn>
+            <mfrac><mrow><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>W</mi><mrow><mi>b</mi><mo>,</mo><mi>k</mi></mrow></msub><msub><mi>P</mi><mrow><mi>t</mi><mo>,</mo><mi>k</mi></mrow></msub></mrow>
+            <mrow><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>P</mi><mrow><mi>t</mi><mo>,</mo><mi>k</mi></mrow></msub><mo>+</mo><mi>ε</mi></mrow></mfrac><mo>)</mo>
+          </math>
+        </div>
+        <p><var>P</var> is power at bin <var>k</var>, <var>W</var> is the filter’s weight there, and ε is 10<sup>−12</sup>. Dividing by total frame power emphasizes how energy is distributed. The logarithm compresses larger values.</p>
+        <figure class="method-code">
+          <figcaption>Python <span>Feature extraction from <code>lab/audio.py</code></span></figcaption>
+          <pre tabindex="0" aria-label="Python example of extracting log-mel energies"><code>windowed = active * np.hanning(400)
+power = np.abs(np.fft.rfft(windowed, n=512, axis=1)) ** 2
+band_power = power @ mel_filters().T
+frame_power = power.sum(axis=1, keepdims=True)
+log_mel = np.log1p(2000 * band_power / (frame_power + 1e-12))</code></pre>
+        </figure>
+      </section>
+
+      <section id="method-compare" class="method-card">
+        <h3>Compare the profiles</h3>
+        <p>The lab pools the retained frames by computing each band’s mean and population standard deviation. This produces 24 means and 24 deviations. L2 normalization makes the dot product of the normalized vectors equivalent to cosine similarity for nonzero profiles.</p>
+        <div class="method-equation">
+          <math display="block" aria-label="Cosine similarity equals the dot product of vectors u and v divided by the product of their Euclidean norms">
+            <mi>s</mi><mo>(</mo><mi>u</mi><mo>,</mo><mi>v</mi><mo>)</mo><mo>=</mo>
+            <mfrac><mrow><mi>u</mi><mo>·</mo><mi>v</mi></mrow><mrow><mo>‖</mo><mi>u</mi><mo>‖</mo><mo>‖</mo><mi>v</mi><mo>‖</mo></mrow></mfrac>
+          </math>
+        </div>
+        <p>For example, two unit vectors <code>(0.6, 0.8)</code> and <code>(0.8, 0.6)</code> have a dot product of <strong>0.96</strong>. The lab compares 48-dimensional profiles and rounds to four decimals.</p>
+        <figure class="method-code">
+          <figcaption>Python <span>Run the bundled synthetic pair from the repository</span></figcaption>
+          <pre tabindex="0" aria-label="Python example using the synthetic pair"><code>from lab.audio import compare, demo_wave
+
+report = compare(demo_wave("a"), demo_wave("b"))
+print(report["model"], report["similarity"])</code></pre>
+        </figure>
+        <p>This pair returns <strong>0.9875</strong> with the current baseline. Try both clips in the workbench and compare the result.</p>
+        <aside class="method-note">
+          <h4>How to read a high score</h4>
+          <p>Interpret the result as acoustic similarity. A high score can come from similar microphones, speech sounds, or background noise. Changes in recording conditions can also lower scores for the same speaker. The bundled clips are generated signals for demonstrating the pipeline.</p>
+        </aside>
+      </section>
+
+      <section id="method-evaluate" class="method-card">
+        <h3>Evaluate a threshold</h3>
+        <p>The optional evaluator takes labeled same-speaker and different-speaker pairs. A score at or above threshold <var>τ</var> counts as a match for evaluation. It counts inconclusive pairs separately and excludes them from both error-rate denominators.</p>
+        <dl class="method-rates">
+          <div><dt>False match rate</dt><dd>Different-speaker pairs with <var>s</var> ≥ <var>τ</var> ÷ all scored different-speaker pairs.</dd></div>
+          <div><dt>False non-match rate</dt><dd>Same-speaker pairs with <var>s</var> &lt; <var>τ</var> ÷ all scored same-speaker pairs.</dd></div>
+        </dl>
+        <p>The calibration split sets the threshold by minimizing the difference between the rates. Ties favor lower average error, then the higher threshold. The evaluator applies the fixed threshold to a holdout split with disjoint speaker IDs.</p>
+        <figure class="method-code">
+          <figcaption>Terminal <span>Fit and evaluate with two labeled CSV files</span></figcaption>
+          <pre tabindex="0" aria-label="Command for evaluating a threshold"><code>python -m lab.evaluate calibration.csv holdout.csv --output calibration-report.json</code></pre>
+        </figure>
+        <p>Use the CSV columns <code>left</code>, <code>right</code>, <code>left_speaker</code>, and <code>right_speaker</code>. Paths are relative to each CSV. Set <code>LAB_CALIBRATION_REPORT</code> to the report path to display the threshold and holdout error rates beside results.</p>
+        <p class="method-sources">Further reading <a href="https://numpy.org/doc/stable/reference/generated/numpy.fft.rfft.html">NumPy’s real FFT</a> · <a href="https://www.nist.gov/itl/iad/mltg/speaker-recognition">NIST speaker recognition evaluations</a></p>
+      </section>
+    </div>
+  </div>
+</section>
