@@ -1,5 +1,5 @@
 # Speaker Verification Lab
 
-Maintain this archived Django research prototype for speaker comparison and acoustic analysis. The application app provides enrollment, identification, and results. application/tasks.py handles audio processing and similarity scoring, application/acoustic_analysis.py extracts acoustic features, and statistics/script.py analyzes questionnaire responses.
+Maintain the local Django comparison workbench under lab/. The default settings use signed session cookies and loopback hosts. Uploaded PCM WAV is bounded, processed by a two-thread local queue, and exposed via session-owned, short-lived results. The browser plays local files or bundled synthetic clips and shows real waveform peaks, quality measurements, and a downloadable JSON report.
 
-The core package contains Django settings and storage configuration. The Dockerfile and Compose files capture the archived runtime layout. Use local settings and consented or synthetic audio for research. Review the existing external audio service integration and publishing workflow before reuse. Report false matches and false non-matches when evaluating the comparison threshold.
+lab/audio.py implements the descriptive log-mel profile, quality gates, and bounded inputs. lab/evaluate.py fits a threshold on calibration pairs and measures error rates on speaker-disjoint holdout pairs. Keep reports explicit about quality and calibration. The application/ directory and original core/settings.py hold the archived research prototype; the active workbench does not import external audio providers.

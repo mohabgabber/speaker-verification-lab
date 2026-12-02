@@ -1,21 +1,5 @@
 services:
-  site:
-    container_name: voice-biometric-identification
-    image: ghcr.io/mohabgabber/voice-biometric-identification:${IMAGE_ID:-latest}
+  lab:
     build: .
-    restart: unless-stopped
-    environment:
-      - SECRET_KEY=${SECRET_KEY}
-      - ELEVEN_API=${ELEVEN_KEY}
-      - S3_BUCKET_NAME=${S3_BUCKET_NAME}
-      - S3_REGION_NAME=${S3_REGION_NAME}
-      - S3_ACCESS_KEY=${S3_ACCESS_KEY}
-      - S3_SECRET_KEY=${S3_SECRET_KEY}
-      - CLOUDFRONT_DOMAIN=${CLOUDFRONT_DOMAIN}
-    volumes:
-      - sqlite:/app/db/
     ports:
-      - 8000:8000
-    command: ["./deploy.sh", "prod"]
-volumes:
-  sqlite:
+      - "127.0.0.1:8767:8000"
